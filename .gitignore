@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# 运行时数据与本地库
+backend/data-smoke/
+backend/data/
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# 前端
+frontend/node_modules/
+frontend/dist/
+npm-debug.log*
+
+# 系统/编辑器
+.DS_Store

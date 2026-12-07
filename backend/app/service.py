@@ -5,6 +5,13 @@ import json
 from app.db import connect, rows
 
 
+def _gate():
+    # 惰性导入：满池拒发袋自包含，且避免模块加载期循环。
+    from app.modules.满池拒发 import pool_exh_gate as g
+
+    return g
+
+
 def _next(con, prefix: str) -> str:
     n = int(con.execute("SELECT 值 FROM 元 WHERE 键='序号'").fetchone()["值"]) + 1
     con.execute("UPDATE 元 SET 值=? WHERE 键='序号'", (str(n),))
@@ -29,6 +36,23 @@ def 址况览() -> dict:
         "砍半脏": con.execute("SELECT 值 FROM 元 WHERE 键='砍半脏'").fetchone()["值"] == "1",
     }
     con.close()
+    # 满池水位同源快照：网段匣主写、租牒本/发现笺旁听，所有页面读这一份。
+    try:
+        闸 = _gate().闸览()
+    except Exception:
+        闸 = {"挂闸": False, "权威": None, "段号": None, "已用": 0, "上限": 0,
+              "可签": None, "证号": None, "证有无": False}
+    g.update({
+        "满池挂闸": bool(闸.get("挂闸")),
+        "满池权威": 闸.get("权威"),
+        "满池段号": 闸.get("段号"),
+        "满池已用": 闸.get("已用", 0),
+        "满池上限": 闸.get("上限", 0),
+        "满池可签": 闸.get("可签"),
+        "满池耗尽": 闸.get("耗尽"),
+        "满池证号": 闸.get("证号"),
+        "满池证有无": bool(闸.get("证有无")),
+    })
     return g
 
 
@@ -59,6 +83,14 @@ def 址核位() -> dict:
         "牒活": g["牒活"],
         "机在": g["机在"],
         "砍半脏": 半截,
+        # 满池闸交件：段号、满池证有无、已用、上限（与水位灯/证栏同源）
+        "段号": g["满池段号"],
+        "满池证有无": g["满池证有无"],
+        "已用": g["满池已用"],
+        "上限": g["满池上限"],
+        "闸权威": g["满池权威"],
+        "满池可签": g["满池可签"],
+        "满池证号": g["满池证号"],
     }
 
 
@@ -66,6 +98,12 @@ def 址面卸净() -> dict:
     con = connect()
     for t in ("网段匣", "发现笺", "租牒本", "续命轨", "争址阱", "主机谱"):
         con.execute(f"DELETE FROM {t}")
+    # 满池拒发袋自有表一并回空（表可能尚未创建）
+    for t in ("满池证", "满池段钉"):
+        try:
+            con.execute(f"DELETE FROM {t}")
+        except Exception:
+            pass
     con.execute("UPDATE 元 SET 值='0' WHERE 键='砍半脏'")
     con.execute("UPDATE 元 SET 值='0' WHERE 键='序号'")
     con.execute("UPDATE 元 SET 值='10' WHERE 键='下一址'")
@@ -111,7 +149,7 @@ def 塞入发现笺(主机指纹: str = "机甲") -> dict:
     return {"ok": True, "笺号": 笺号, "行": 行}
 
 
-def 签发租牒() -> dict:
+def 签发租牒(段号: str | None = None) -> dict:
     con = connect()
     if con.execute("SELECT 值 FROM 元 WHERE 键='砍半脏'").fetchone()["值"] == "1":
         con.close()
@@ -123,6 +161,19 @@ def 签发租牒() -> dict:
     if not con.execute("SELECT 1 FROM 网段匣 WHERE 态='开'").fetchone():
         con.close()
         return {"ok": False, "错码": "无开段"}
+
+    # 满池拒发闸：该段挂了池钉就走唯一闸口（水位权威、同刻铸证、失败闭）。
+    # 未挂钉的旧段（如段甲冒烟链）保持底座原行为。
+    g = _gate()
+    钉 = g.取钉(con, 段号)
+    if 钉 is not None:
+        con.close()
+        return g.过闸签发(
+            主机指纹=d["主机指纹"],
+            段号=钉["段号"],
+            笺号=d["笺号"],
+        )
+
     地址 = _next_ip(con)
     牒号 = _next(con, "牒")
     谱号 = _next(con, "谱")
@@ -219,3 +270,42 @@ def 发址砍半票() -> dict:
     con.commit()
     con.close()
     return {"ok": True, "砍半脏": True}
+
+
+# ---------------------------------------------------------------- 满池拒发闸接口
+
+def 满池闸览(段号: str | None = None) -> dict:
+    return _gate().闸览(段号)
+
+
+def 满池证读(段号: str | None = None) -> dict:
+    return _gate().读证全景(段号)
+
+
+def 满池证链(段号: str | None = None) -> dict:
+    全景 = _gate().读证全景(段号)
+    return {"ok": True, "段号": 全景["段号"], "链": 全景["链"], "当前": 全景["当前"]}
+
+
+def 满池导出(段号: str | None = None) -> dict:
+    return _gate().导出水文(段号=段号)
+
+
+def 满池开匣(料袋: str = "pool_exh_ok", 段号: str | None = None) -> dict:
+    return _gate().开满池匣(料袋, 段号)
+
+
+def 满池种顶(料袋: str = "pool_exh_ok", 段号: str | None = None) -> dict:
+    return _gate().种顶(料袋, 段号)
+
+
+def 满池半截注入() -> dict:
+    return _gate().注入半截证()
+
+
+def 满池半截清() -> dict:
+    return _gate().清半截证()
+
+
+def 满池证抽除(段号: str | None = None) -> dict:
+    return _gate().抽除满池证(段号)

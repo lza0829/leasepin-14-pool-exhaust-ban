@@ -8,6 +8,7 @@
   --teal: #2bbbad;
   --teal-dim: #1a6f68;
   --danger: #e07a5f;
+  --danger-dim: #8a4b3a;
   --ok: #7dcea0;
   --font-display: "Syne", sans-serif;
   --font-body: "IBM Plex Sans", sans-serif;
@@ -45,7 +46,7 @@ body {
   margin: 0.45rem 0 0;
   color: var(--mute);
   font-size: 0.95rem;
-  max-width: 36rem;
+  max-width: 46rem;
 }
 
 .chips {
@@ -108,7 +109,15 @@ body {
 .stat b { display: block; font-size: 1.25rem; color: var(--teal); }
 .stat span { color: var(--mute); font-size: 0.78rem; }
 
-.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.8rem; }
+/* 满池水位灯（顶部统计 + 闸卡共用）：耗尽画红，绝不画可签 */
+.stat-lamp.is-red { border-color: var(--danger-dim); background: #2a1a16; }
+.stat-lamp.is-red b { color: var(--danger); }
+.stat-lamp.is-green { border-color: var(--teal-dim); }
+.stat-lamp.is-green b { color: var(--ok); }
+.stat-lamp.is-gray b { color: var(--mute); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.8rem; align-items: center; }
+.actsep { flex-basis: 100%; height: 0; }
 button.act {
   border: 1px solid var(--teal-dim);
   background: #132422;
@@ -120,6 +129,9 @@ button.act {
 }
 button.act:hover { border-color: var(--teal); background: #18312e; }
 button.act.warn { border-color: #8a4b3a; background: #2a1a16; }
+button.act.warn:hover { border-color: var(--danger); background: #3a211b; }
+button.act.gate { border-color: #3d5a80; background: #16222e; }
+button.act.gate:hover { border-color: #6ea8d8; background: #1c2c3d; }
 
 .msg {
   margin: 0.4rem 0 0.8rem;
@@ -129,8 +141,9 @@ button.act.warn { border-color: #8a4b3a; background: #2a1a16; }
   border: 1px solid var(--line);
   color: var(--mute);
   font-size: 0.9rem;
+  white-space: pre-wrap;
 }
-.msg.bad { border-color: var(--danger); color: #f0b7a8; }
+.msg.bad { border-color: var(--danger); color: #f0b7a8; background: #2a1a16; }
 .msg.ok { border-color: var(--teal-dim); color: var(--ok); }
 
 table {
@@ -149,6 +162,8 @@ th {
   background: #171e21;
 }
 td { color: var(--ink); }
+tr.poolrow td { background: rgba(43, 187, 173, 0.07); }
+tr.tornrow td { background: rgba(224, 122, 95, 0.12); color: #f0b7a8; }
 .empty { color: var(--mute); padding: 0.8rem 0; }
 
 .核格 {
@@ -163,3 +178,101 @@ td { color: var(--ink); }
   background: #12181a;
 }
 .核格 .cell strong { color: var(--teal); }
+
+/* 满池闸卡 */
+.gate-panel { border-color: #33505a; }
+.lamp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  border-radius: 10px;
+  padding: 0.7rem 0.9rem;
+  margin-bottom: 0.7rem;
+  border: 1px solid var(--line);
+  background: #12181a;
+  font-size: 0.95rem;
+}
+.lamp strong { font-size: 1.05rem; letter-spacing: 0.02em; }
+.lampdot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+  background: var(--mute);
+  box-shadow: 0 0 0 4px rgba(154, 168, 173, 0.12);
+}
+.lamp-green { border-color: var(--teal-dim); }
+.lamp-green strong { color: var(--ok); }
+.lamp-green .lampdot { background: var(--ok); box-shadow: 0 0 10px rgba(125, 206, 160, 0.8); }
+.lamp-red { border-color: var(--danger-dim); background: #2a1a16; }
+.lamp-red strong { color: var(--danger); }
+.lamp-red .lampdot {
+  background: var(--danger);
+  box-shadow: 0 0 10px rgba(224, 122, 95, 0.9);
+  animation: lampblink 1.1s steps(2, start) infinite;
+}
+.lamp-gray strong { color: var(--mute); }
+@keyframes lampblink { 50% { opacity: 0.45; } }
+.lamp权威 { color: var(--mute); font-size: 0.78rem; flex-basis: 100%; }
+
+.certgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.7rem;
+}
+.certgrid .cell {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.6rem 0.7rem;
+  background: #12181a;
+  color: var(--mute);
+  font-size: 0.82rem;
+}
+.certgrid .cell strong { display: block; margin-top: 0.2rem; color: var(--teal); font-size: 1.02rem; word-break: break-all; }
+
+.certcard {
+  border: 1px solid var(--teal-dim);
+  border-radius: 10px;
+  padding: 0.7rem 0.8rem;
+  margin-bottom: 0.7rem;
+  background: #12201e;
+}
+.certtitle {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--ok);
+  margin-bottom: 0.55rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: baseline;
+}
+.certseg { color: var(--sand); font-size: 0.82rem; font-family: var(--font-body); font-weight: 500; }
+.certcard .certgrid { margin-bottom: 0; }
+.certcard .cell strong { color: var(--sand); }
+.certblank { border: 1px dashed var(--danger-dim); border-radius: 10px; padding: 0.7rem 0.8rem; color: #f0b7a8; }
+
+.tornwarn {
+  border: 1px solid var(--danger-dim);
+  background: #2a1a16;
+  color: #f0b7a8;
+  border-radius: 10px;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.86rem;
+  margin-bottom: 0.7rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+.tornitem {
+  background: rgba(224, 122, 95, 0.18);
+  border-radius: 6px;
+  padding: 0.15rem 0.5rem;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 0.8rem;
+}
+.tornhint { color: var(--mute); }
+.chaintable { margin-top: 0.2rem; }
